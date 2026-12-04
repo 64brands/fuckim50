@@ -539,3 +539,7 @@ h2.rule::after { content: ""; display: block; width: 56px; height: 4px; border-r
 @media (max-width: 767px) {
   .platforms a.more-apps { grid-column: 1 / -1; }
 }
+
+/* reCAPTCHA: badge hidden; the footer carries Google's required notice */
+.grecaptcha-badge { visibility: hidden !important; }
+.form-micro { margin: -4px 0 0; font-size: 0.85rem; color: var(--muted); }

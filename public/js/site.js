@@ -151,11 +151,38 @@
     if (nextBtn) nextBtn.addEventListener("click", function () { go(idx + 1); });
   });
 
+  /* reCAPTCHA v3: loaded on first use of a form, only when a site key is set */
+  var rcMeta = doc.querySelector('meta[name="recaptcha-site-key"]');
+  var rcKey = rcMeta ? rcMeta.getAttribute("content") : "";
+  var rcLoading = null;
+  function loadRecaptcha() {
+    if (!rcKey) return Promise.resolve(null);
+    if (rcLoading) return rcLoading;
+    rcLoading = new Promise(function (resolve) {
+      var s = doc.createElement("script");
+      s.src = "https://www.google.com/recaptcha/api.js?render=" + encodeURIComponent(rcKey);
+      s.async = true;
+      s.onload = function () { window.grecaptcha.ready(function () { resolve(window.grecaptcha); }); };
+      s.onerror = function () { resolve(null); };
+      doc.head.appendChild(s);
+    });
+    return rcLoading;
+  }
+  function recaptchaToken(action) {
+    return loadRecaptcha().then(function (g) {
+      if (!g) return "";
+      return g.execute(rcKey, { action: action }).then(null, function () { return ""; });
+    });
+  }
+
   /* Forms posting JSON to the Worker */
   doc.querySelectorAll("form[data-endpoint]").forEach(function (form) {
     var status = form.querySelector(".form-status");
     var button = form.querySelector("button[type=submit]");
     var buttonText = button ? button.textContent : "";
+    var endpoint = form.getAttribute("data-endpoint");
+    var action = endpoint.indexOf("guest") !== -1 ? "guest" : endpoint.indexOf("subscribe") !== -1 ? "subscribe" : "contact";
+    form.addEventListener("focusin", function () { loadRecaptcha(); }, { once: true });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       if (!form.reportValidity()) return;
@@ -163,11 +190,15 @@
       new FormData(form).forEach(function (v, k) { data[k] = String(v); });
       if (button) { button.disabled = true; button.textContent = "Sending…"; }
       if (status) { status.className = "form-status"; status.textContent = ""; }
-      fetch(form.getAttribute("data-endpoint"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data)
-      })
+      recaptchaToken(action)
+        .then(function (token) {
+          if (token) data.recaptcha_token = token;
+          return fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
+          });
+        })
         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
         .then(function (res) {
           if (res && res.ok) {

@@ -33,6 +33,9 @@ FEED = "https://feeds.acast.com/public/shows/6ae9b0f6dc2860cef494e678"
 FACEBOOK = "https://www.facebook.com/im50show"
 INSTAGRAM = "https://www.instagram.com/im50show/"
 CONTACT_PAGE = "/contact/"
+# Google reCAPTCHA v3 site key (public). Leave empty to switch reCAPTCHA off.
+# The matching secret lives only in Cloudflare as the Worker secret RECAPTCHA_SECRET.
+RECAPTCHA_SITE_KEY = ""
 SHARE_IMG = "/assets/im50-share.jpg"
 SHOW_COVER = "https://assets.pippa.io/shows/6ae9b0f6dc2860cef494e678/show-cover.jpeg"
 import hashlib
@@ -218,6 +221,7 @@ def head(title, description, path, image=None, image_alt=None, og_type="website"
 <meta name="twitter:description" content="{e(description)}">
 <meta name="twitter:image" content="{e(img_abs)}">
 <meta name="theme-color" content="#F23805">
+{('<meta name="recaptcha-site-key" content="%s">' % e(RECAPTCHA_SITE_KEY)) if RECAPTCHA_SITE_KEY else ''}
 <link rel="icon" href="/favicon.ico?v=4" sizes="48x48">
 <link rel="icon" href="/favicon-192.png?v=4" type="image/png" sizes="192x192">
 <link rel="icon" href="/favicon-512.png?v=4" type="image/png" sizes="512x512">
@@ -379,6 +383,7 @@ def subscribe_form(idp="sub"):
    </div>
    <div class="hp" aria-hidden="true"><label for="{idp}-web">Leave this empty</label><input id="{idp}-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>
    <button class="btn btn-blue" type="submit">Subscribe</button>
+   <p class="form-micro">No spam—just new episode drops. Unsubscribe anytime.</p>
    <p class="form-status" role="status" aria-live="polite"></p>
   </form>"""
 
@@ -476,7 +481,7 @@ def build_home(eps):
   </div>
   <div class="card card-blue" id="subscribe">
    <h2 style="font-size:clamp(1.4rem,1.2rem + 1vw,1.9rem)">Never miss an episode</h2>
-   <p>Get an email when a new episode drops. No spam, unsubscribe any time.</p>
+   <p>Get an email when a new episode drops.</p>
    {subscribe_form()}
   </div>
  </div>

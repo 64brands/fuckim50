@@ -249,6 +249,8 @@ async function handleContact(request, env) {
   if (problem) {
     return json({ ok: false, error: problem }, 400);
   }
+  var bot = await recaptchaProblem(env, request, body.recaptcha_token, "contact");
+  if (bot) return json({ ok: false, error: bot }, 400);
 
   if (!env.RESEND_API_KEY) {
     return json({ ok: false, error: "send-failed" }, 500);
@@ -273,6 +275,35 @@ async function handleContact(request, env) {
   }
 
   return json({ ok: true }, 200);
+}
+
+// ---------------------------------------------------------------- reCAPTCHA v3
+// Checks the token from the page when RECAPTCHA_SECRET is set (Worker secret).
+// With no secret set, forms keep working without the check.
+var RECAPTCHA_MIN_SCORE = 0.5;
+var RECAPTCHA_HOSTS = ["im50show.com", "www.im50show.com"];
+
+async function recaptchaProblem(env, request, token, action) {
+  if (!env.RECAPTCHA_SECRET) return null;
+  token = String(token || "");
+  if (!token) return "recaptcha-missing";
+  var form = new URLSearchParams();
+  form.set("secret", env.RECAPTCHA_SECRET);
+  form.set("response", token);
+  var ip = request.headers.get("CF-Connecting-IP");
+  if (ip) form.set("remoteip", ip);
+  try {
+    var r = await fetch("https://www.google.com/recaptcha/api/siteverify", { method: "POST", body: form });
+    var data = await r.json();
+    if (!data.success) return "recaptcha-failed";
+    if (data.action && data.action !== action) return "recaptcha-failed";
+    if (data.hostname && RECAPTCHA_HOSTS.indexOf(data.hostname) === -1) return "recaptcha-failed";
+    if (typeof data.score === "number" && data.score < RECAPTCHA_MIN_SCORE) return "recaptcha-low-score";
+    return null;
+  } catch (err) {
+    // If Google can't be reached, let the message through rather than lose it.
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------- shared
@@ -326,6 +357,8 @@ async function handleGuest(request, env) {
   if (!name) return json({ ok: false, error: "invalid-name" }, 400);
   if (!isEmail(email)) return json({ ok: false, error: "invalid-email" }, 400);
   if (!story) return json({ ok: false, error: "invalid-story" }, 400);
+  var bot = await recaptchaProblem(env, request, b.recaptcha_token, "guest");
+  if (bot) return json({ ok: false, error: bot }, 400);
   var body = simpleEmail("New guest pitch — The I'M 50! Show", [
     ["Name", name], ["Email", email], ["Based in", location || "—"], ["Link", link || "—"],
     ["Their 50+ story / topic", story], ["Submitted", formatSubmittedAest(new Date())],
@@ -349,6 +382,8 @@ async function handleSubscribe(request, env) {
   var email = headerSafe(b.email).slice(0, 200).toLowerCase();
   if (!first) return json({ ok: false, error: "invalid-name" }, 400);
   if (!isEmail(email)) return json({ ok: false, error: "invalid-email" }, 400);
+  var bot = await recaptchaProblem(env, request, b.recaptcha_token, "subscribe");
+  if (bot) return json({ ok: false, error: bot }, 400);
 
   var saved = false;
   if (env.RESEND_API_KEY) {
