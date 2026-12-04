@@ -395,7 +395,7 @@ def build_home(eps):
   <p class="eyebrow eyebrow-pill">New episodes weekly • YouTube &amp; Podcast</p>
   <h1>Honest conversations about turning 50, starting over, and what comes next.</h1>
   <div class="hero-mcard">
-   <img src="/img/paul-host-4x3.jpg" alt="Paul Burfitt, host of {e(SHOW)}" width="734" height="551" loading="lazy">
+   <img src="/img/paul-host-4x3.jpg" alt="Paul Burfitt, host of {e(SHOW)}" width="734" height="551" fetchpriority="high">
    <a class="mcard-badge"{ext(native_url(latest))}>
     <span class="play">{ICON['play']}</span>
     <span><span class="k">Latest · Episode {latest['number']}</span><strong>{e(latest.get('guest') or latest['title'])}</strong></span>
