@@ -520,3 +520,22 @@ h2.rule::after { content: ""; display: block; width: 56px; height: 4px; border-r
 
 .legal a { color: #C9D3E6; text-decoration: underline; text-decoration-color: rgba(255,255,255,.35); }
 .legal a:hover { color: var(--yellow); }
+
+/* More apps / RSS */
+.platforms a.more-apps { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.listen-pop a.pop-more { color: var(--blue); font-size: 0.9rem; border-top: 1px solid var(--border); border-radius: 0 0 10px 10px; }
+.card-links { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+.card-links a.more { color: var(--blue); }
+.card-links a:hover { text-decoration: underline; }
+.ep-actions a.notes { justify-content: flex-end; }
+.cta-more { margin: 14px 0 0; font-size: 0.9rem; color: #A9B6CF; }
+.cta-more a { color: #fff; font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; }
+.cta-more a:hover { color: var(--yellow); }
+.rss-box { display: flex; gap: 8px; flex-wrap: wrap; }
+.rss-box input { flex: 1 1 220px; font-size: 16px; color: var(--muted); }
+.rss-box .btn { flex: 0 0 auto; }
+.rss-note { min-height: 1.4em; font-size: 0.9rem; color: #1D7A3A; margin: 8px 0 12px; }
+@media (max-width: 767px) {
+  .platforms a.more-apps { grid-column: 1 / -1; }
+}

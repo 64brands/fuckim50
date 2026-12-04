@@ -79,8 +79,8 @@ PLATFORMS = [
     ("YouTube", YOUTUBE, "youtube"),
     ("Apple Podcasts", APPLE, "apple"),
     ("Spotify", SPOTIFY, "spotify"),
-    ("Acast", ACAST, "acast"),
 ]
+MORE_APPS = "/about/#more-apps"
 
 # ---------------------------------------------------------------- helpers
 e = lambda s: html.escape(str(s), quote=True)
@@ -310,6 +310,7 @@ def page(title, description, path, body, active="", **kw):
 # ---------------------------------------------------------------- components
 def platform_strip():
     links = "".join('<a%s>%s%s</a>' % (ext(u), ICON[i], n) for n, u, i in PLATFORMS)
+    links += '<a class="more-apps" href="%s">More apps / RSS</a>' % MORE_APPS
     return '<div class="platforms"><span class="label">Find us on</span>%s</div>' % links
 
 
@@ -346,7 +347,7 @@ def thumb(ep, lazy=True):
 
 def ep_card(ep, heading="h3", lazy=True):
     actions = ['<div class="chips">%s</div>' % native_buttons(ep),
-               '<a class="notes" href="%s">Episode Notes →</a>' % ep["url"]]
+               '<div class="card-links"><a class="more" href="%s">More apps / RSS</a><a class="notes" href="%s">Episode Notes →</a></div>' % (MORE_APPS, ep["url"])]
     guest = '<p class="ep-guest">with %s</p>' % e(ep["guest"]) if ep.get("guest") else '<p class="ep-guest">Paul Burfitt, solo</p>'
     search = " ".join([ep["title"], ep.get("guest") or "", ep["summary"], ep["description"]])
     return f"""<li class="ep-card" data-cats="{' '.join(ep['cats'])}" data-search="{e(search)}">
@@ -407,6 +408,7 @@ def build_home(eps):
     <div class="listen-pop">
      <a{ext(latest.get('apple') or APPLE)}>{ICON['apple']} Apple Podcasts</a>
      <a{ext(latest.get('spotify') or SPOTIFY)}>{ICON['spotify']} Spotify</a>
+     <a class="pop-more" href="{MORE_APPS}">More apps / RSS</a>
     </div>
    </details>
   </div>
@@ -542,6 +544,7 @@ def build_episode(ep, eps):
      <a class="cta-btn cta-yt"{ext(yt_href)}>{ICON['youtube']} {yt_label}</a>
      {''.join(listen)}
     </div>
+    <p class="cta-more"><a href="{MORE_APPS}">More apps / RSS</a> · Overcast, Pocket Casts, Amazon Music and more</p>
    </div>"""
     take = "".join("<li>%s</li>" % e(t) for t in ep.get("takeaways") or [])
     takeaways = f'<section class="ep-section" aria-labelledby="take-h"><h2 id="take-h">Key takeaways</h2><ul class="takeaways">{take}</ul></section>' if take else ""
@@ -653,7 +656,7 @@ def build_episode(ep, eps):
 
 
 def build_about():
-    plat = "".join('<a%s>%s %s</a>' % (ext(u), ICON[i], n) for n, u, i in PLATFORMS + [("Amazon Music", AMAZON, "headphones")])
+    plat = "".join('<a%s>%s %s</a>' % (ext(u), ICON[i], n) for n, u, i in PLATFORMS)
     body = f"""
 <section class="page-head">
  <div class="container">
@@ -676,6 +679,16 @@ def build_about():
    <p>Episodes go out as video on YouTube and as an audio podcast on all the usual apps.</p>
    <div class="listen-links">{plat}</div>
    <p style="margin-top:16px"><a class="btn btn-primary"{ext(YOUTUBE_SUB)}>{ICON['youtube']} Subscribe on YouTube</a></p>
+
+   <h2 id="more-apps">More apps / RSS</h2>
+   <p>Use Overcast, Pocket Casts, Castro or another app? Search for <strong>The I’M 50! Show</strong> in your app, or paste our RSS feed into it.</p>
+   <div class="rss-box">
+    <label for="rss-url" class="visually-hidden">RSS feed address</label>
+    <input id="rss-url" type="text" value="{FEED}" readonly>
+    <button class="btn btn-blue" type="button" data-copy="#rss-url">Copy RSS</button>
+   </div>
+   <p class="rss-note" aria-live="polite"></p>
+   <div class="listen-links"><a{ext(AMAZON)}>{ICON['headphones']} Amazon Music</a><a{ext(ACAST)}>{ICON['acast']} Acast</a></div>
 
    <h2>Get new episodes by email</h2>
    {subscribe_form("about")}

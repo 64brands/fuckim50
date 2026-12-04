@@ -192,5 +192,20 @@
     if (map[t]) typeSelect.value = map[t];
   }
 
+  /* Copy RSS feed */
+  doc.querySelectorAll("[data-copy]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var input = doc.querySelector(btn.getAttribute("data-copy"));
+      var note = doc.querySelector(".rss-note");
+      if (!input) return;
+      function done(ok) {
+        if (note) note.textContent = ok ? "Copied. Paste it into your podcast app’s ‘Add by URL’ option." : "Press and hold the address to copy it.";
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(input.value).then(function () { done(true); }, function () { input.select(); done(false); });
+      } else { input.select(); done(document.execCommand && document.execCommand("copy")); }
+    });
+  });
+
   root.classList.add("js");
 })();
