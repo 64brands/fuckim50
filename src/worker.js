@@ -252,6 +252,16 @@ async function handleContact(request, env) {
   var bot = await recaptchaProblem(env, request, body.recaptcha_token, "contact");
   if (bot) return json({ ok: false, error: bot }, 400);
 
+  var toGoogle = await sendToGoogle(env, {
+    type: "contact",
+    subject: headerSafe(body.subject).slice(0, 80),
+    name: headerSafe(body.name).slice(0, 120),
+    email: headerSafe(body.email).slice(0, 200),
+    phone: headerSafe(body.phone).slice(0, 40),
+    message: String(body.message || "").trim().slice(0, 4000),
+  });
+  if (toGoogle) return json({ ok: true }, 200);
+
   if (!env.RESEND_API_KEY) {
     return json({ ok: false, error: "send-failed" }, 500);
   }
@@ -332,6 +342,26 @@ function withRecaptchaNote(response) {
   return r;
 }
 
+// ---------------------------------------------------------------- Google (Sheets + Gmail)
+// When the Worker secret APPS_SCRIPT_URL is set, form data goes to the Google Apps Script
+// web app in the "I'M 50! Show – Website" Sheet (see tools/google-apps-script/Code.gs).
+// If Google can't be reached, the Resend path below is used so nothing is lost.
+async function sendToGoogle(env, payload) {
+  if (!env.APPS_SCRIPT_URL) return false;
+  try {
+    var r = await fetch(env.APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      redirect: "follow",
+    });
+    var data = await r.json().catch(function () { return null; });
+    return !!(data && data.ok);
+  } catch (err) {
+    return false;
+  }
+}
+
 // ---------------------------------------------------------------- shared
 async function readJson(request) {
   if (request.method !== "POST") return { error: json({ ok: false, error: "method-not-allowed" }, 405, { Allow: "POST" }) };
@@ -385,6 +415,9 @@ async function handleGuest(request, env) {
   if (!story) return json({ ok: false, error: "invalid-story" }, 400);
   var bot = await recaptchaProblem(env, request, b.recaptcha_token, "guest");
   if (bot) return json({ ok: false, error: bot }, 400);
+  if (await sendToGoogle(env, { type: "guest", name: name, email: email, location: location, link: link, story: story })) {
+    return json({ ok: true }, 200);
+  }
   var body = simpleEmail("New guest pitch — The I'M 50! Show", [
     ["Name", name], ["Email", email], ["Based in", location || "—"], ["Link", link || "—"],
     ["Their 50+ story / topic", story], ["Submitted", formatSubmittedAest(new Date())],
@@ -410,6 +443,11 @@ async function handleSubscribe(request, env) {
   if (!isEmail(email)) return json({ ok: false, error: "invalid-email" }, 400);
   var bot = await recaptchaProblem(env, request, b.recaptcha_token, "subscribe");
   if (bot) return json({ ok: false, error: bot }, 400);
+  var page = "";
+  try { page = new URL(request.headers.get("Referer") || "").pathname; } catch (err) {}
+  if (await sendToGoogle(env, { type: "subscribe", first_name: first, email: email, page: page })) {
+    return json({ ok: true }, 200);
+  }
 
   var saved = false;
   if (env.RESEND_API_KEY) {
