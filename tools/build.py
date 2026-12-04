@@ -35,7 +35,7 @@ INSTAGRAM = "https://www.instagram.com/im50show/"
 CONTACT_PAGE = "/contact/"
 # Google reCAPTCHA v3 site key (public). Leave empty to switch reCAPTCHA off.
 # The matching secret lives only in Cloudflare as the Worker secret RECAPTCHA_SECRET.
-RECAPTCHA_SITE_KEY = ""
+RECAPTCHA_SITE_KEY = "6LcxxT4uAAAAAKaFWpROc95v3pYWe7wCjspKHhna"
 SHARE_IMG = "/assets/im50-share.jpg"
 SHOW_COVER = "https://assets.pippa.io/shows/6ae9b0f6dc2860cef494e678/show-cover.jpeg"
 import hashlib
