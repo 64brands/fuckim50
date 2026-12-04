@@ -154,14 +154,7 @@ ORG = {
     "legalName": "P1 Shootout Pty Ltd",
     "url": "https://64.com.au/",
     "contactPoint": {"@type": "ContactPoint", "contactType": "media and partnerships", "url": SITE + CONTACT_PAGE},
-    "address": {
-        "@type": "PostalAddress",
-        "postOfficeBoxNumber": "PO Box 802",
-        "addressLocality": "Cannonvale",
-        "addressRegion": "QLD",
-        "postalCode": "4802",
-        "addressCountry": "AU",
-    },
+    "address": {"@type": "PostalAddress", "addressRegion": "QLD", "addressCountry": "AU"},
 }
 SERIES = {
     "@type": "PodcastSeries",
