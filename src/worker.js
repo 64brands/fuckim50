@@ -282,9 +282,9 @@ async function handleContact(request, env) {
 // With no secret set, forms keep working without the check.
 var RECAPTCHA_MIN_SCORE = 0.5;
 var RECAPTCHA_HOSTS = ["im50show.com", "www.im50show.com"];
-// Temporary while the key/secret pairing is confirmed: a token Google says doesn't
-// match is let through (logged), so no real message is lost. Set to false once fixed.
-var RECAPTCHA_SOFT_FAIL = true;
+// If set to true, a genuine-looking token that Google rejects is let through (logged).
+// Only useful while troubleshooting a key/secret mismatch.
+var RECAPTCHA_SOFT_FAIL = false;
 var recaptchaNote = "";
 
 async function recaptchaProblem(env, request, token, action) {
