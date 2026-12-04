@@ -282,8 +282,13 @@ async function handleContact(request, env) {
 // With no secret set, forms keep working without the check.
 var RECAPTCHA_MIN_SCORE = 0.5;
 var RECAPTCHA_HOSTS = ["im50show.com", "www.im50show.com"];
+// Temporary while the key/secret pairing is confirmed: a token Google says doesn't
+// match is let through (logged), so no real message is lost. Set to false once fixed.
+var RECAPTCHA_SOFT_FAIL = true;
+var recaptchaNote = "";
 
 async function recaptchaProblem(env, request, token, action) {
+  recaptchaNote = "off";
   if (!env.RECAPTCHA_SECRET) return null;
   token = String(token || "");
   if (!token) return "recaptcha-missing";
@@ -296,10 +301,15 @@ async function recaptchaProblem(env, request, token, action) {
     var r = await fetch("https://www.google.com/recaptcha/api/siteverify", { method: "POST", body: form });
     var data = await r.json();
     var codes = data["error-codes"] || [];
+    recaptchaNote = data.success ? "ok score=" + data.score + " action=" + data.action : "fail " + codes.join(",");
     if (!data.success) {
       // A setup problem on our side (wrong or missing secret) shouldn't lose real messages.
       if (codes.indexOf("invalid-input-secret") !== -1 || codes.indexOf("missing-input-secret") !== -1) {
         console.log("reCAPTCHA secret problem: " + codes.join(","));
+        return null;
+      }
+      if (RECAPTCHA_SOFT_FAIL && codes.indexOf("invalid-input-response") !== -1 && token.length > 100) {
+        console.log("reCAPTCHA soft-fail: " + codes.join(","));
         return null;
       }
       return "recaptcha-failed:" + (codes.join(",") || "unknown");
@@ -312,6 +322,14 @@ async function recaptchaProblem(env, request, token, action) {
     // If Google can't be reached, let the message through rather than lose it.
     return null;
   }
+}
+
+function withRecaptchaNote(response) {
+  if (!recaptchaNote) return response;
+  var r = new Response(response.body, response);
+  r.headers.set("X-Recaptcha-Check", recaptchaNote);
+  recaptchaNote = "";
+  return r;
 }
 
 // ---------------------------------------------------------------- shared
@@ -435,13 +453,13 @@ export default {
     var url = new URL(request.url);
     // The contact API answers on every attached domain, so nothing posts into a redirect.
     if (isContactApi(url.pathname)) {
-      return handleContact(request, env);
+      return withRecaptchaNote(await handleContact(request, env));
     }
     if (url.pathname === "/api/guest" || url.pathname === "/api/guest/") {
-      return handleGuest(request, env);
+      return withRecaptchaNote(await handleGuest(request, env));
     }
     if (url.pathname === "/api/subscribe" || url.pathname === "/api/subscribe/") {
-      return handleSubscribe(request, env);
+      return withRecaptchaNote(await handleSubscribe(request, env));
     }
     var oldHost = shouldRedirectHost(url.hostname);
     if (isRetiredThingsPath(url.pathname)) {
