@@ -295,9 +295,17 @@ async function recaptchaProblem(env, request, token, action) {
   try {
     var r = await fetch("https://www.google.com/recaptcha/api/siteverify", { method: "POST", body: form });
     var data = await r.json();
-    if (!data.success) return "recaptcha-failed";
-    if (data.action && data.action !== action) return "recaptcha-failed";
-    if (data.hostname && RECAPTCHA_HOSTS.indexOf(data.hostname) === -1) return "recaptcha-failed";
+    var codes = data["error-codes"] || [];
+    if (!data.success) {
+      // A setup problem on our side (wrong or missing secret) shouldn't lose real messages.
+      if (codes.indexOf("invalid-input-secret") !== -1 || codes.indexOf("missing-input-secret") !== -1) {
+        console.log("reCAPTCHA secret problem: " + codes.join(","));
+        return null;
+      }
+      return "recaptcha-failed:" + (codes.join(",") || "unknown");
+    }
+    if (data.action && data.action !== action) return "recaptcha-failed:action";
+    if (data.hostname && RECAPTCHA_HOSTS.indexOf(data.hostname) === -1) return "recaptcha-failed:hostname";
     if (typeof data.score === "number" && data.score < RECAPTCHA_MIN_SCORE) return "recaptcha-low-score";
     return null;
   } catch (err) {
