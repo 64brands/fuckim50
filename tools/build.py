@@ -154,7 +154,8 @@ ORG = {
     "legalName": "P1 Shootout Pty Ltd",
     "url": "https://64.com.au/",
     "contactPoint": {"@type": "ContactPoint", "contactType": "media and partnerships", "url": SITE + CONTACT_PAGE},
-    "address": {"@type": "PostalAddress", "addressRegion": "QLD", "addressCountry": "AU"},
+    "areaServed": "Worldwide",
+    "location": {"@type": "Place", "name": "Queensland, Australia"},
 }
 SERIES = {
     "@type": "PodcastSeries",
@@ -217,9 +218,10 @@ def head(title, description, path, image=None, image_alt=None, og_type="website"
 <meta name="twitter:description" content="{e(description)}">
 <meta name="twitter:image" content="{e(img_abs)}">
 <meta name="theme-color" content="#F23805">
-<link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
-<link rel="icon" href="/favicon-192.png?v=2" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+<link rel="icon" href="/favicon-192.png?v=3" type="image/png" sizes="192x192">
+<link rel="icon" href="/favicon-512.png?v=3" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
 <link rel="preload" href="/fonts/plus-jakarta-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v={VERSION}">
@@ -241,7 +243,7 @@ def header(active=""):
     return f"""<header class="site-header">
  <div class="container header-inner">
   <a class="brand" href="/" aria-label="{e(SHOW)} home">
-   <span class="badge"><img src="/assets/Im50-show-logo.svg" alt="" width="2525" height="1959"></span>
+   <img class="logo" src="/img/im50-logo-132.webp" alt="" width="44" height="44">
    <span class="brand-name">{e(SHOW)}</span>
   </a>
   <nav class="main-nav" aria-label="Main">{links}</nav>
@@ -270,7 +272,7 @@ def footer():
  <div class="container">
   <div class="footer-grid">
    <div class="footer-brand">
-    <span class="badge"><img src="/assets/Im50-show-logo.svg" alt="{e(SHOW)}" width="2525" height="1959" loading="lazy"></span>
+    <img class="logo logo-footer" src="/img/im50-logo-168.webp" alt="{e(SHOW)}" width="56" height="56" loading="lazy">
     <p>Honest conversations about turning 50, starting over and what comes next.</p>
     <div class="socials">{soc}</div>
    </div>
@@ -376,7 +378,7 @@ def subscribe_form(idp="sub"):
     <div class="field"><label for="{idp}-email">Email</label><input id="{idp}-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="200"></div>
    </div>
    <div class="hp" aria-hidden="true"><label for="{idp}-web">Leave this empty</label><input id="{idp}-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-   <button class="btn btn-primary" type="submit">Subscribe</button>
+   <button class="btn btn-blue" type="submit">Subscribe</button>
    <p class="form-status" role="status" aria-live="polite"></p>
   </form>"""
 
@@ -390,28 +392,33 @@ def build_home(eps):
     body = f"""
 <section class="hero">
  <div class="container hero-grid">
-  <div class="hero-copy">
-   <p class="eyebrow">New episodes weekly • YouTube &amp; Podcast</p>
-   <h1>Honest conversations about turning 50, starting over, and what comes next.</h1>
-   <p class="lede">No gurus. No life-coach clichés. Just real chats with everyday people, business owners, and familiar faces about work, health, family, and figuring out the second half.</p>
-   <div class="btn-row">
-    <a class="btn btn-primary"{watch_attr}>{ICON['play']} Watch Latest Episode</a>
-    <details class="listen-menu">
-     <summary class="btn btn-outline">{ICON['headphones']} Listen on Apple &amp; Spotify</summary>
-     <div class="listen-pop">
-      <a{ext(latest.get('apple') or APPLE)}>{ICON['apple']} Apple Podcasts</a>
-      <a{ext(latest.get('spotify') or SPOTIFY)}>{ICON['spotify']} Spotify</a>
-     </div>
-    </details>
-   </div>
-   {platform_strip()}
+  <p class="eyebrow eyebrow-pill">New episodes weekly • YouTube &amp; Podcast</p>
+  <h1>Honest conversations about turning 50, starting over, and what comes next.</h1>
+  <div class="hero-mcard">
+   <img src="/img/paul-host-4x3.jpg" alt="Paul Burfitt, host of {e(SHOW)}" width="734" height="551" loading="lazy">
+   <a class="mcard-badge"{ext(native_url(latest))}>
+    <span class="play">{ICON['play']}</span>
+    <span><span class="k">Latest · Episode {latest['number']}</span><strong>{e(latest.get('guest') or latest['title'])}</strong></span>
+   </a>
   </div>
+  <div class="btn-row hero-ctas">
+   <a class="btn btn-primary"{watch_attr}>{ICON['play']} Watch Latest Episode</a>
+   <details class="listen-menu">
+    <summary class="btn btn-outline">{ICON['headphones']} Listen on Apple &amp; Spotify</summary>
+    <div class="listen-pop">
+     <a{ext(latest.get('apple') or APPLE)}>{ICON['apple']} Apple Podcasts</a>
+     <a{ext(latest.get('spotify') or SPOTIFY)}>{ICON['spotify']} Spotify</a>
+    </div>
+   </details>
+  </div>
+  <p class="lede">No gurus. No life-coach clichés. Just real chats with everyday people, business owners, and familiar faces about work, health, family, and figuring out the second half.</p>
+  {platform_strip()}
   <div class="hero-visual">
-   <figure class="portrait" style="margin:0"><img src="/img/paul-host.jpg" alt="Paul Burfitt, host of {e(SHOW)}" width="437" height="547" fetchpriority="high"></figure>
+   <figure class="portrait" style="margin:0"><img src="/img/paul-host.jpg" alt="Paul Burfitt, host of {e(SHOW)}" width="437" height="547" loading="lazy"></figure>
    <a class="latest-card"{ext(native_url(latest))}>
-    <span class="thumb"><img src="{e(latest['thumbnail'])}" alt="" width="734" height="413"><span class="play">{ICON['play']}</span></span>
+    <span class="thumb"><img src="{e(latest['thumbnail'])}" alt="" width="734" height="413" loading="lazy"><span class="play">{ICON['play']}</span></span>
     <span>
-     <p class="kicker">Latest · Episode {latest['number']} </p>
+     <p class="kicker">Latest · Episode {latest['number']}</p>
      <h3>{e(latest.get('guest') or latest['title'])}</h3>
      <p>{e(latest['title'] if latest.get('guest') else fmt_date(latest['date']))}</p>
     </span>
@@ -423,7 +430,7 @@ def build_home(eps):
 <section class="section" style="padding-top:0" aria-labelledby="latest-heading" data-episode-list>
  <div class="container">
   <div class="section-head">
-   <h2 id="latest-heading">Latest Episodes</h2>
+   <h2 id="latest-heading" class="rule">Latest Episodes</h2>
    {filters()}
   </div>
   <ul class="ep-grid">
@@ -451,7 +458,7 @@ def build_home(eps):
   <figure class="portrait" style="margin:0"><img src="/img/paul-candid.jpg" alt="Paul Burfitt" width="437" height="547" loading="lazy"></figure>
   <div>
    <p class="eyebrow">Your host</p>
-   <h2 id="host-heading">G’day, I’m Paul Burfitt.</h2>
+   <h2 id="host-heading" class="rule">G’day, I’m Paul Burfitt.</h2>
    <p class="lede">I’ve spent more than 30 years in business, motorsport and building brands, and these days I’m based in the Whitsundays in Queensland.</p>
    <p>Hitting 50 sparked a simple idea: sit down with interesting people and have the real conversations most of us only have over a coffee or a drink. No script and no expert panel. Just honest chats about what comes next.</p>
    <a class="text-link" href="https://paulburfitt.com/">More about Paul →</a>
