@@ -32,7 +32,7 @@ AMAZON = "https://music.amazon.com/podcasts/d1b9ae13-582a-4d23-b07a-9e763f72aea6
 FEED = "https://feeds.acast.com/public/shows/6ae9b0f6dc2860cef494e678"
 FACEBOOK = "https://www.facebook.com/im50show"
 INSTAGRAM = "https://www.instagram.com/im50show/"
-MEDIA_EMAIL = "paul@64.com.au"
+CONTACT_PAGE = "/contact/"
 SHARE_IMG = "/assets/im50-share.jpg"
 SHOW_COVER = "https://assets.pippa.io/shows/6ae9b0f6dc2860cef494e678/show-cover.jpeg"
 import hashlib
@@ -153,7 +153,7 @@ ORG = {
     "name": "64 Brands",
     "legalName": "P1 Shootout Pty Ltd",
     "url": "https://64.com.au/",
-    "email": MEDIA_EMAIL,
+    "contactPoint": {"@type": "ContactPoint", "contactType": "media and partnerships", "url": SITE + CONTACT_PAGE},
     "address": {
         "@type": "PostalAddress",
         "postOfficeBoxNumber": "PO Box 802",
@@ -287,7 +287,7 @@ def footer():
      <li><a href="/episodes/">Episodes</a></li>
      <li><a href="/about/">About</a></li>
      <li><a href="/guest/">Be a Guest</a></li>
-     <li><a href="mailto:{MEDIA_EMAIL}">Media Enquiries</a></li>
+     <li><a href="/contact/?type=media">Media Enquiries</a></li>
      <li><a href="/merch/">Merch</a></li>
      <li><a href="/what-the/">What The…</a></li>
      <li><a href="/contact/">Contact</a></li>
@@ -682,7 +682,7 @@ def build_about():
    {subscribe_form("about")}
 
    <h2>Press &amp; media</h2>
-   <p>For interviews, media enquiries and partnerships, email <a href="mailto:{MEDIA_EMAIL}">{MEDIA_EMAIL}</a>.</p>
+   <p>For interviews, media enquiries and partnerships, use the <a href="/contact/?type=media">contact form</a>.</p>
    <p>Want to come on the show? <a href="/guest/">Get in touch here</a>.</p>
   </div>
  </div>
@@ -807,7 +807,7 @@ def build_llms(eps):
     ]
     for x in eps:
         lines.append("- [%s](%s%s): %s" % (x["title"], SITE, x["url"], x["summary"]))
-    lines += ["", "## Contact", "Media and partnerships: %s" % MEDIA_EMAIL, ""]
+    lines += ["", "## Contact", "Media, partnerships and general enquiries: use the contact form at %s%s" % (SITE, CONTACT_PAGE), ""]
     write("llms.txt", "\n".join(lines))
 
 

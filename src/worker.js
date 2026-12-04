@@ -7,6 +7,7 @@
 var ALLOWED_SUBJECTS = [
   "Become a Guest",
   "General Comments",
+  "Media Enquiries",
   "Commercial Partnerships",
   "Commercial Opportunities",
   "General Enquiry",

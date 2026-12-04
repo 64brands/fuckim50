@@ -178,11 +178,19 @@
           }
         })
         .catch(function () {
-          if (status) { status.className = "form-status err"; status.textContent = "Sorry, that didn't go through. Please try again, or email paul@64.com.au."; }
+          if (status) { status.className = "form-status err"; status.textContent = "Sorry, that didn't go through. Please try again in a moment."; }
         })
         .then(function () { if (button) { button.disabled = false; button.textContent = buttonText; } });
     });
   });
+
+  /* Contact form: preselect the enquiry type from ?type=media|partnerships|guest */
+  var typeSelect = doc.getElementById("c-subject");
+  if (typeSelect) {
+    var t = (new URLSearchParams(location.search).get("type") || "").toLowerCase();
+    var map = { media: "Media Enquiries", partnerships: "Commercial Partnerships", guest: "Become a Guest" };
+    if (map[t]) typeSelect.value = map[t];
+  }
 
   root.classList.add("js");
 })();
