@@ -7,7 +7,7 @@ Run from the repo root:  python3 tools/build.py
 Content lives in ./content:
   episodes.json            one entry per episode (add youtube_id when a video goes up)
   transcripts/<slug>.html  transcript HTML for each episode (left exactly as written)
-  pages/<name>.html        body copy for Merch, What The..., Contact, Privacy & Terms
+  pages/<name>.html        body copy for Merch, What The..., Contact
 
 Cloudflare serves ./public as-is; there is no build step on deploy.
 """
@@ -218,10 +218,10 @@ def head(title, description, path, image=None, image_alt=None, og_type="website"
 <meta name="twitter:description" content="{e(description)}">
 <meta name="twitter:image" content="{e(img_abs)}">
 <meta name="theme-color" content="#F23805">
-<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
-<link rel="icon" href="/favicon-192.png?v=3" type="image/png" sizes="192x192">
-<link rel="icon" href="/favicon-512.png?v=3" type="image/png" sizes="512x512">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<link rel="icon" href="/favicon.ico?v=4" sizes="48x48">
+<link rel="icon" href="/favicon-192.png?v=4" type="image/png" sizes="192x192">
+<link rel="icon" href="/favicon-512.png?v=4" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="preload" href="/fonts/plus-jakarta-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v={VERSION}">
@@ -243,7 +243,7 @@ def header(active=""):
     return f"""<header class="site-header">
  <div class="container header-inner">
   <a class="brand" href="/" aria-label="{e(SHOW)} home">
-   <img class="logo" src="/img/im50-logo-132.webp" alt="" width="44" height="44">
+   <img class="logo" src="/img/im50-logo-sq-132.webp" alt="" width="44" height="44">
    <span class="brand-name">{e(SHOW)}</span>
   </a>
   <nav class="main-nav" aria-label="Main">{links}</nav>
@@ -256,7 +256,7 @@ def header(active=""):
 </header>
 <div class="drawer" id="drawer" aria-hidden="true" inert>
  <nav aria-label="Menu">{drawer_links}</nav>
- <div class="drawer-small"><a href="/about/#listen">Listen on Apple &amp; Spotify</a><a href="/what-the/">What The…</a><a href="/privacy-terms/">Privacy &amp; Terms</a></div>
+ <div class="drawer-small"><a href="/about/#listen">Listen on Apple &amp; Spotify</a><a href="/what-the/">What The…</a></div>
  <a class="btn btn-primary"{ext(YOUTUBE)}>{ICON['youtube']} Watch on YouTube</a>
 </div>
 """
@@ -272,7 +272,7 @@ def footer():
  <div class="container">
   <div class="footer-grid">
    <div class="footer-brand">
-    <img class="logo logo-footer" src="/img/im50-logo-168.webp" alt="{e(SHOW)}" width="56" height="56" loading="lazy">
+    <img class="logo logo-footer" src="/img/im50-logo-sq-168.webp" alt="{e(SHOW)}" width="56" height="56" loading="lazy">
     <p>Honest conversations about turning 50, starting over and what comes next.</p>
     <div class="socials">{soc}</div>
    </div>
@@ -286,7 +286,6 @@ def footer():
      <li><a href="/merch/">Merch</a></li>
      <li><a href="/what-the/">What The…</a></li>
      <li><a href="/contact/">Contact</a></li>
-     <li><a href="/privacy-terms/">Privacy &amp; Terms</a></li>
     </ul>
    </nav>
   </div>
@@ -295,7 +294,7 @@ def footer():
    <span>Also watch <a href="https://161laps.com/">161 Laps</a></span>
    <span>A <a href="https://64.com.au/">64 Brands</a> Production</span>
   </p>
-  <p class="legal">© 2026 64 Brands. All rights reserved.</p>
+  <p class="legal">Copyright © 2026 - 64 Brands. All Rights Reserved. This site is protected by reCAPTCHA. The <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> apply.</p>
  </div>
 </footer>
 <script src="/js/site.js?v={VERSION}" defer></script>
@@ -743,12 +742,11 @@ def build_guest():
 
 
 def build_simple_pages():
-    """Merch, What The..., Contact, Privacy & Terms: body copy from content/pages."""
+    """Merch, What The..., Contact: body copy from content/pages."""
     pages = [
         ("merch", "Merch", "Merch | The I’M 50! Show", "Merch from The I’M 50! Show.", "noindex, follow"),
         ("what-the", "What The…", "What The… | The I’M 50! Show", "What The I’M 50! Show is all about, with host Paul Burfitt.", "index, follow"),
         ("contact", "Contact", "Contact | The I’M 50! Show", "Get in touch with The I’M 50! Show and host Paul Burfitt.", "index, follow"),
-        ("privacy-terms", "Privacy & Terms", "Privacy & Terms | The I’M 50! Show", "Privacy policy and terms of use for The I’M 50! Show website.", "index, follow"),
     ]
     for slug, _, title, desc, robots in pages:
         p = os.path.join(CONTENT, "pages", slug + ".html")
@@ -783,7 +781,7 @@ def build_404():
 def build_sitemap(eps):
     today = date.today().isoformat()
     urls = [("/", today), ("/episodes/", eps[0]["date"] if eps else today), ("/about/", today), ("/guest/", today),
-            ("/what-the/", today), ("/contact/", today), ("/privacy-terms/", today)]
+            ("/what-the/", today), ("/contact/", today)]
     urls += [(x["url"], x["date"]) for x in eps]
     rows = "\n".join("  <url><loc>%s%s</loc><lastmod>%s</lastmod></url>" % (SITE, u, d) for u, d in urls)
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s\n</urlset>\n' % rows)

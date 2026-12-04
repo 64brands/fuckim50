@@ -382,6 +382,7 @@ async function handleSubscribe(request, env) {
 // Old episode addresses (/episodes/podcast/...) moved to /episodes/...
 function movedEpisodePath(pathname) {
   if (pathname === "/episodes/podcast" || pathname === "/episodes/podcast/") return "/episodes/";
+  if (pathname === "/privacy-terms" || pathname === "/privacy-terms/") return "/";
   var m = pathname.match(/^\/episodes\/podcast\/([a-z0-9-]+)\/?$/);
   return m ? "/episodes/" + m[1] + "/" : null;
 }
