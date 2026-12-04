@@ -277,6 +277,117 @@ async function handleContact(request, env) {
   return json({ ok: true }, 200);
 }
 
+// ---------------------------------------------------------------- shared
+async function readJson(request) {
+  if (request.method !== "POST") return { error: json({ ok: false, error: "method-not-allowed" }, 405, { Allow: "POST" }) };
+  try {
+    return { body: await request.json() };
+  } catch (err) {
+    return { error: json({ ok: false, error: "invalid-request" }, 400) };
+  }
+}
+
+async function sendMail(env, payload) {
+  if (!env.RESEND_API_KEY) return false;
+  try {
+    var r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return r.ok;
+  } catch (err) {
+    return false;
+  }
+}
+
+function simpleEmail(heading, rows) {
+  var text = [heading, ""].concat(rows.map(function (r) { return r[0] + ": " + r[1]; })).join("\n");
+  var html =
+    '<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#f4f5f5;font-family:system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;color:#1a1a1a;">' +
+    '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:16px;padding:32px;">' +
+    '<h1 style="margin:0 0 20px;font-size:22px;">' + escapeHtml(heading) + "</h1>" +
+    rows.map(function (r) {
+      return '<p style="margin:0 0 14px;"><strong>' + escapeHtml(r[0]) + ":</strong><br>" + escapeHtml(r[1]).replace(/\n/g, "<br>") + "</p>";
+    }).join("") +
+    "</div></body></html>";
+  return { text: text, html: html };
+}
+
+// ---------------------------------------------------------------- guest pitch (/api/guest)
+async function handleGuest(request, env) {
+  var read = await readJson(request);
+  if (read.error) return read.error;
+  var b = read.body || {};
+  if (String(b.website || "").trim() !== "") return json({ ok: true }, 200);
+  var name = headerSafe(b.name).slice(0, 120);
+  var email = headerSafe(b.email).slice(0, 200);
+  var location = headerSafe(b.location).slice(0, 120);
+  var link = headerSafe(b.link).slice(0, 300);
+  var story = String(b.story || "").trim().slice(0, 4000);
+  if (!name) return json({ ok: false, error: "invalid-name" }, 400);
+  if (!isEmail(email)) return json({ ok: false, error: "invalid-email" }, 400);
+  if (!story) return json({ ok: false, error: "invalid-story" }, 400);
+  var body = simpleEmail("New guest pitch — The I'M 50! Show", [
+    ["Name", name], ["Email", email], ["Based in", location || "—"], ["Link", link || "—"],
+    ["Their 50+ story / topic", story], ["Submitted", formatSubmittedAest(new Date())],
+  ]);
+  var ok = await sendMail(env, {
+    from: CONTACT_FROM, to: [CONTACT_TO], reply_to: email,
+    subject: "I'M 50! Show — Guest pitch — " + name, text: body.text, html: body.html,
+  });
+  return ok ? json({ ok: true }, 200) : json({ ok: false, error: "send-failed" }, 500);
+}
+
+// ---------------------------------------------------------------- episode alerts (/api/subscribe)
+// Saves the person as a Resend contact (in the segment RESEND_SEGMENT_ID when that is set).
+// If Resend can't save it, the sign-up is emailed to Paul instead so nobody is lost.
+async function handleSubscribe(request, env) {
+  var read = await readJson(request);
+  if (read.error) return read.error;
+  var b = read.body || {};
+  if (String(b.website || "").trim() !== "") return json({ ok: true }, 200);
+  var first = headerSafe(b.first_name).slice(0, 80);
+  var email = headerSafe(b.email).slice(0, 200).toLowerCase();
+  if (!first) return json({ ok: false, error: "invalid-name" }, 400);
+  if (!isEmail(email)) return json({ ok: false, error: "invalid-email" }, 400);
+
+  var saved = false;
+  if (env.RESEND_API_KEY) {
+    var contact = { email: email, first_name: first, unsubscribed: false };
+    if (env.RESEND_SEGMENT_ID) contact.segments = [{ id: env.RESEND_SEGMENT_ID }];
+    try {
+      var r = await fetch("https://api.resend.com/contacts", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify(contact),
+      });
+      // 409 = already on the list, which is fine.
+      saved = r.ok || r.status === 409;
+    } catch (err) {
+      saved = false;
+    }
+  }
+  if (saved) return json({ ok: true }, 200);
+
+  var body = simpleEmail("New episode-alert sign-up (not saved to the list)", [
+    ["First name", first], ["Email", email], ["Submitted", formatSubmittedAest(new Date())],
+    ["Note", "Resend couldn't add this person to the mailing list, so it was emailed instead. Add them manually."],
+  ]);
+  var mailed = await sendMail(env, {
+    from: CONTACT_FROM, to: [CONTACT_TO], reply_to: email,
+    subject: "I'M 50! Show — Episode alert sign-up — " + first, text: body.text, html: body.html,
+  });
+  return mailed ? json({ ok: true }, 200) : json({ ok: false, error: "send-failed" }, 500);
+}
+
+// Old episode addresses (/episodes/podcast/...) moved to /episodes/...
+function movedEpisodePath(pathname) {
+  if (pathname === "/episodes/podcast" || pathname === "/episodes/podcast/") return "/episodes/";
+  var m = pathname.match(/^\/episodes\/podcast\/([a-z0-9-]+)\/?$/);
+  return m ? "/episodes/" + m[1] + "/" : null;
+}
+
 export default {
   async fetch(request, env) {
     var url = new URL(request.url);
@@ -284,10 +395,20 @@ export default {
     if (isContactApi(url.pathname)) {
       return handleContact(request, env);
     }
+    if (url.pathname === "/api/guest" || url.pathname === "/api/guest/") {
+      return handleGuest(request, env);
+    }
+    if (url.pathname === "/api/subscribe" || url.pathname === "/api/subscribe/") {
+      return handleSubscribe(request, env);
+    }
     var oldHost = shouldRedirectHost(url.hostname);
     if (isRetiredThingsPath(url.pathname)) {
       var guest = oldHost ? canonicalUrl(url, "/guest/") : new URL("/guest/", url.origin).toString();
       return redirect(guest);
+    }
+    var moved = movedEpisodePath(url.pathname);
+    if (moved) {
+      return redirect(oldHost ? canonicalUrl(url, moved) : new URL(moved, url.origin).toString());
     }
     if (oldHost) {
       return redirect(canonicalUrl(url));
