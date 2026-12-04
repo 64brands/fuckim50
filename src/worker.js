@@ -116,9 +116,6 @@ function validateContact(body) {
   if (!isEmail(body.email)) {
     return "invalid-email";
   }
-  if (!String(body.phone || "").trim()) {
-    return "invalid-phone";
-  }
   var message = String(body.message || "");
   if (!message.trim()) {
     return "invalid-message";
@@ -180,7 +177,7 @@ function buildEmail(body) {
     "Enquiry Type: " + subject,
     "Name: " + name,
     "Email: " + email,
-    "Phone: " + phone,
+    "Phone: " + (phone || "—"),
     "",
     "Message:",
     message,
@@ -207,7 +204,7 @@ function buildEmail(body) {
     safeEmail +
     "</a></p>" +
     '<p style="margin:0 0 16px;"><strong>Phone:</strong> ' +
-    escapeHtml(phone) +
+    escapeHtml(phone || "—") +
     "</p>" +
     '<p style="margin:0 0 8px;"><strong>Message:</strong></p>' +
     '<p style="margin:0 0 16px;">' +

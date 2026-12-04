@@ -35,7 +35,18 @@ INSTAGRAM = "https://www.instagram.com/im50show/"
 MEDIA_EMAIL = "paul@64.com.au"
 SHARE_IMG = "/assets/im50-share.jpg"
 SHOW_COVER = "https://assets.pippa.io/shows/6ae9b0f6dc2860cef494e678/show-cover.jpeg"
-VERSION = "20261204"
+import hashlib
+
+
+def _asset_version():
+    h = hashlib.sha1()
+    for f in ("css/site.css", "js/site.js"):
+        with open(os.path.join(PUBLIC, f), "rb") as fh:
+            h.update(fh.read())
+    return h.hexdigest()[:10]
+
+
+VERSION = _asset_version()
 
 CATEGORIES = [
     ("all", "All"),
@@ -487,7 +498,7 @@ def build_archive(eps):
 </section>
 <section class="section" style="padding-top:0" data-episode-list>
  <div class="container">
-  <div class="section-head" style="align-items:center">
+  <div class="section-head section-head--search">
    <label class="search"><span class="visually-hidden">Search episodes</span>{ICON['search']}<input type="search" placeholder="Search episodes, guests, topics" autocomplete="off"></label>
    {filters()}
   </div>
@@ -694,7 +705,7 @@ def build_guest():
  </div>
 </section>
 <section class="section" style="padding-top:0">
- <div class="container host-grid" style="align-items:start;grid-template-columns:none">
+ <div class="container">
   <div class="convert-grid" style="align-items:start">
    <div class="prose">
     <h2 style="margin-top:0">Who we’re looking for</h2>
@@ -745,7 +756,28 @@ def build_simple_pages():
             continue
         with open(p, encoding="utf-8") as f:
             body = f.read()
+        body = re.sub(r"\{\{subscribe:(\w+)\}\}", lambda m: subscribe_form(m.group(1)), body)
+        body = body.replace("{{platforms}}", '<div class="listen-links">%s</div>' % "".join(
+            '<a%s>%s %s</a>' % (ext(u), ICON[i], n) for n, u, i in PLATFORMS))
         write("%s/index.html" % slug, page(title, desc, "/%s/" % slug, body, robots=robots))
+
+
+def build_404():
+    body = f"""
+<section class="page-head">
+ <div class="container">
+  <p class="eyebrow">404</p>
+  <h1>Where the bloody hell did that page go?</h1>
+  <p class="lede">It’s not here. Maybe it moved, maybe it never existed. Either way, try one of these.</p>
+  <div class="btn-row" style="margin-top:24px">
+   <a class="btn btn-primary" href="/episodes/">Browse episodes</a>
+   <a class="btn btn-outline" href="/">Home</a>
+  </div>
+ </div>
+</section>
+<div style="height:var(--section)"></div>
+"""
+    write("404.html", page("Page not found | " + SHOW, "This page couldn’t be found.", "/404.html", body, robots="noindex, follow"))
 
 
 def build_sitemap(eps):
@@ -788,6 +820,7 @@ def main():
     build_about()
     build_guest()
     build_simple_pages()
+    build_404()
     build_sitemap(eps)
     build_llms(eps)
     print("Built %d episodes and pages into %s" % (len(eps), PUBLIC))
